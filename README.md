@@ -22,8 +22,6 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 App được cài vào `%LOCALAPPDATA%\Programs\CococreamDock` và thêm vào Start menu. Chạy lại lệnh trên để cập nhật, thêm `-Uninstall` để gỡ.
 
-Không muốn cài .NET: tải `CococreamDock-win-x64.zip` ở mục **Actions** (bản dựng mới nhất) hoặc **Releases**, giải nén rồi chạy `CococreamDock.exe`.
-
 ## Dùng
 
 - **Chuột phải vào thân dock**: Cài đặt, ẩn/hiện thú, thoát.
@@ -46,7 +44,7 @@ tests/                   test cho Core (dotnet test)
 assets/fluent            hình Fluent Emoji (128 px)
 ```
 
-Dựng được cả trên macOS/Linux để kiểm tra biên dịch (`dotnet build`), nhưng chạy thì cần Windows. CI dựng và test trên `windows-latest`, xuất bản x64 và ARM64. Đẩy tag `v*` để tạo Release.
+Dựng được cả trên macOS/Linux để kiểm tra biên dịch (`dotnet build`), nhưng chạy thì cần Windows.
 
 ## Bản quyền
 
