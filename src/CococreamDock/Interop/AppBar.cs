@@ -45,6 +45,9 @@ internal sealed class AppBar(IntPtr hwnd) : IDisposable
         }
     }
 
+    /// <summary>Explorer khởi động lại thì mọi appbar bị xoá: quên trạng thái cũ để đăng ký lại.</summary>
+    public void Forget() => _registered = false;
+
     public void Release()
     {
         if (!_registered) return;

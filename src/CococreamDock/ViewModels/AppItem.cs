@@ -16,7 +16,8 @@ public sealed class AppItem : ObservableObject
         LaunchPath = launchPath;
         _pinned = pinned;
         Name = DisplayName(launchPath);
-        Icon = ShellIcons.Get(launchPath);
+        // Shortcut lấy icon của tệp đích để không dính mũi tên shortcut.
+        Icon = ShellIcons.Get(launchPath.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) && File.Exists(key) ? key : launchPath);
     }
 
     /// <summary>Đường dẫn .exe viết thường, dùng để khớp cửa sổ đang chạy.</summary>

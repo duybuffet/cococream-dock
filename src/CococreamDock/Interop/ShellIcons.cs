@@ -22,15 +22,20 @@ internal static class ShellIcons
     private static ImageSource? FromShell(string path, int size)
     {
         IntPtr hbm = IntPtr.Zero;
+        IShellItemImageFactory? factory = null;
         try
         {
             var iid = typeof(IShellItemImageFactory).GUID;
-            SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out var factory);
+            SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out factory);
             if (factory.GetImage(new SIZE { cx = size, cy = size }, SIIGBF_BIGGERSIZEOK | SIIGBF_ICONONLY, out hbm) != 0 || hbm == IntPtr.Zero) return null;
             return ToBitmapSource(hbm);
         }
         catch (Exception e) when (e is COMException or ArgumentException or FileNotFoundException or UnauthorizedAccessException) { return null; }
-        finally { if (hbm != IntPtr.Zero) DeleteObject(hbm); }
+        finally
+        {
+            if (hbm != IntPtr.Zero) DeleteObject(hbm);
+            if (factory != null) Marshal.ReleaseComObject(factory);
+        }
     }
 
     private static BitmapSource? ToBitmapSource(IntPtr hbm)

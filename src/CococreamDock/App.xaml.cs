@@ -14,36 +14,54 @@ public partial class App : Application
     private DockWindow? _dock;
     private SettingsWindow? _settings;
     private TrayIcon? _tray;
-    private bool _cleanedUp;
+    private bool _cleanedUp, _started;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        _config = _store.Load();
+        bool rescue = e.Args.Contains("--restore-taskbar", StringComparer.OrdinalIgnoreCase);
 
-        // Lệnh cứu hộ: trả taskbar về như cũ rồi thoát.
-        if (e.Args.Contains("--restore-taskbar", StringComparer.OrdinalIgnoreCase))
+        // Bản thứ hai thoát ngay, không đụng tới cấu hình và taskbar mà bản đang chạy giữ.
+        _single = new Mutex(true, "CococreamDock.SingleInstance", out bool first);
+        if (!first && !rescue) { _cleanedUp = true; Shutdown(); return; }
+
+        _config = _store.Load();
+        if (rescue)
         {
+            // Lệnh cứu hộ: trả taskbar về như cũ rồi thoát.
             TaskbarHider.Restore(_config, Save);
+            _cleanedUp = true;
             Shutdown();
             return;
         }
 
-        _single = new Mutex(true, "CococreamDock.SingleInstance", out bool first);
-        if (!first) { Shutdown(); return; }
-
-        DispatcherUnhandledException += (_, ex) => { Log.Error("Lỗi giao diện", ex.Exception); ex.Handled = true; };
+        DispatcherUnhandledException += (_, ex) =>
+        {
+            Log.Error("Lỗi giao diện", ex.Exception);
+            ex.Handled = true;
+            if (!_started) Quit();
+        };
         AppDomain.CurrentDomain.UnhandledException += (_, ex) => { Log.Error("Lỗi nghiêm trọng", ex.ExceptionObject as Exception); Cleanup(); };
         TaskScheduler.UnobservedTaskException += (_, ex) => { Log.Error("Lỗi tác vụ nền", ex.Exception); ex.SetObserved(); };
 
-        if (!_config.FirstRunDone && _config.Pets.Count == 0) _config.Pets.Add(PetCare.Adopt(PetKinds.All[0]));
-
-        _dock = new DockWindow(_config, Save);
-        _dock.SettingsRequested += OpenSettings;
-        _dock.ExitRequested += Quit;
-        _tray = new TrayIcon(OpenSettings, Quit);
-        _dock.Start();
-        Log.Info("Đã mở Cococream Dock");
+        try
+        {
+            if (!_config.FirstRunDone && _config.Pets.Count == 0) _config.Pets.Add(PetCare.Adopt(PetKinds.All[0]));
+            _dock = new DockWindow(_config, Save);
+            _dock.SettingsRequested += OpenSettings;
+            _dock.ExitRequested += Quit;
+            _tray = new TrayIcon(OpenSettings, Quit);
+            _dock.Start();
+            _started = true;
+            Log.Info("Đã mở Cococream Dock");
+        }
+        catch (Exception ex)
+        {
+            // Không để lại tiến trình chạy ngầm không cửa sổ và taskbar bị ẩn.
+            Log.Error("Không mở được dock", ex);
+            Cleanup();
+            Shutdown(1);
+        }
     }
 
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
@@ -79,14 +97,16 @@ public partial class App : Application
     {
         if (_cleanedUp) return;
         _cleanedUp = true;
+        // Trả taskbar trước tiên: bước này không được phép bị bỏ qua dù phần sau lỗi.
+        try { TaskbarHider.Restore(_config, Save); }
+        catch (Exception e) { Log.Error("Trả taskbar", e); }
         try
         {
             _settings?.Close();
             _dock?.Close();
+            _tray?.Dispose();
         }
-        catch (InvalidOperationException) { }   // đang trong lúc Windows tắt máy
-        TaskbarHider.Restore(_config, Save);
-        _tray?.Dispose();
+        catch (Exception e) { Log.Error("Đóng cửa sổ", e); }   // có thể bị gọi từ luồng khác khi app văng
         Save();
     }
 

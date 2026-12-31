@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using CococreamDock.Core.Config;
 using CococreamDock.Core.Scenery;
 using CococreamDock.Core.Weather;
@@ -15,6 +16,7 @@ public partial class SettingsWindow : Window
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private readonly DockConfig _config;
     private readonly Action _save, _applied;
+    private readonly DispatcherTimer _iconDebounce = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private bool _loading = true;
 
     public SettingsWindow(DockConfig config, Action save, Action applied, Action quit)
@@ -38,7 +40,10 @@ public partial class SettingsWindow : Window
         Startup.IsChecked = StartupRegistry.IsEnabled();
         CityName.Text = config.City.Name;
 
-        IconSize.ValueChanged += (_, e) => Change(() => _config.IconSize = e.NewValue);
+        // Kéo thanh trượt sinh rất nhiều sự kiện: chỉ áp dụng khi đã dừng tay.
+        _iconDebounce.Tick += (_, _) => { _iconDebounce.Stop(); Change(() => _config.IconSize = IconSize.Value); };
+        IconSize.ValueChanged += (_, _) => { if (!_loading) { _iconDebounce.Stop(); _iconDebounce.Start(); } };
+        Closed += (_, _) => { if (_iconDebounce.IsEnabled) { _iconDebounce.Stop(); Change(() => _config.IconSize = IconSize.Value); } };
         Bind(Animations, v => _config.Animations = v);
         Bind(ShowMedia, v => _config.ShowMedia = v);
         Bind(ShowClock, v => _config.ShowClock = v);

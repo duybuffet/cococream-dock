@@ -21,27 +21,38 @@
             </Setter>
         </Style>
 
-        <!-- Biểu tượng phóng to nhẹ khi rê chuột, neo ở mép dưới. -->
-        <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource Bare}">
+        <!-- Biểu tượng phóng to nhẹ khi rê chuột, neo ở mép dưới. Mỗi nút có ScaleTransform riêng trong template
+             (transform đặt bằng Setter của Style bị đóng băng, không chạy animation được). -->
+        <Style x:Key="IconButton" TargetType="Button">
             <Setter Property="Margin" Value="4,0" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,1" />
-            <Setter Property="RenderTransform"><Setter.Value><ScaleTransform /></Setter.Value></Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Trigger.EnterActions>
-                        <BeginStoryboard><Storyboard>
-                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1.25" Duration="0:0:0.12" />
-                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1.25" Duration="0:0:0.12" />
-                        </Storyboard></BeginStoryboard>
-                    </Trigger.EnterActions>
-                    <Trigger.ExitActions>
-                        <BeginStoryboard><Storyboard>
-                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1" Duration="0:0:0.18" />
-                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1" Duration="0:0:0.18" />
-                        </Storyboard></BeginStoryboard>
-                    </Trigger.ExitActions>
-                </Trigger>
-            </Style.Triggers>
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" RenderTransformOrigin="0.5,1">
+                            <Border.RenderTransform><ScaleTransform x:Name="Zoom" /></Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Zoom" Storyboard.TargetProperty="ScaleX" To="1.25" Duration="0:0:0.12" />
+                                        <DoubleAnimation Storyboard.TargetName="Zoom" Storyboard.TargetProperty="ScaleY" To="1.25" Duration="0:0:0.12" />
+                                    </Storyboard></BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Zoom" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18" />
+                                        <DoubleAnimation Storyboard.TargetName="Zoom" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18" />
+                                    </Storyboard></BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style x:Key="Widget" TargetType="Border">

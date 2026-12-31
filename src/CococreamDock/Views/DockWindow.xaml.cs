@@ -16,7 +16,8 @@ namespace CococreamDock.Views;
 public partial class DockWindow : Window
 {
     private const double Band = 64, Gap = 4, BodyPad = 22;
-    private const int WM_DISPLAYCHANGE = 0x007E, WM_DPICHANGED = 0x02E0;
+    private const int WM_DISPLAYCHANGE = 0x007E, WM_DPICHANGED = 0x02E0, WM_SETTINGCHANGE = 0x001A, SPI_SETWORKAREA = 0x002F;
+    private static readonly uint TaskbarCreated = RegisterWindowMessage("TaskbarCreated");
     private readonly DockConfig _config;
     private readonly Action _save;
     private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -59,7 +60,7 @@ public partial class DockWindow : Window
         Dock.SeedDefaults();
         ApplyConfig();
         Show();
-        Dock.Refresh(_hwnd);
+        Dock.Refresh();
         Widgets.Start();
         _refresh.Start();
     }
@@ -109,7 +110,7 @@ public partial class DockWindow : Window
 
     private void RefreshTick()
     {
-        Dock.Refresh(_hwnd);
+        Dock.Refresh();
         if (_config.HideTaskbar) TaskbarHider.KeepHidden();
     }
 
@@ -121,8 +122,15 @@ public partial class DockWindow : Window
             if (_appBar.HandleCallback(wParam, lParam) is bool fullscreen) Visibility = fullscreen ? Visibility.Hidden : Visibility.Visible;
             handled = true;
         }
-        else if (msg is WM_DISPLAYCHANGE or WM_DPICHANGED)
+        else if (msg == (int)TaskbarCreated)
         {
+            // Explorer vừa khởi động lại: ẩn taskbar mới và đăng ký lại appbar.
+            _appBar?.Forget();
+            Dispatcher.BeginInvoke(ApplyConfig, DispatcherPriority.Background);
+        }
+        else if (msg is WM_DISPLAYCHANGE or WM_DPICHANGED || (msg == WM_SETTINGCHANGE && wParam == SPI_SETWORKAREA && !_config.HideTaskbar))
+        {
+            // Đổi vùng làm việc chỉ cần xử lý khi taskbar đang hiện; lúc ẩn thì chính appbar của dock gây ra sự kiện này.
             Dispatcher.BeginInvoke(Place, DispatcherPriority.Background);
         }
         return IntPtr.Zero;
@@ -134,63 +142,5 @@ public partial class DockWindow : Window
         Scenery.Animate = _pets.Animate = false;
         _appBar?.Dispose();
         base.OnClosed(e);
-    }
-
-    private void OnAppClick(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is not AppItem item) return;
-        Dock.Click(item);
-        Dock.Refresh(_hwnd);
-    }
-
-    private void OnAppRightClick(object sender, MouseButtonEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is not AppItem item) return;
-        e.Handled = true;
-        var menu = new ContextMenu();
-        menu.Items.Add(Item("Mở cửa sổ mới", () => Dock.NewWindow(item)));
-        menu.Items.Add(Item(item.IsPinned ? "Bỏ ghim khỏi dock" : "Ghim vào dock", () => Dock.TogglePin(item)));
-        if (item.IsPinned)
-        {
-            menu.Items.Add(Item("Dời sang trái", () => Dock.Move(item, -1)));
-            menu.Items.Add(Item("Dời sang phải", () => Dock.Move(item, 1)));
-        }
-        if (item.IsRunning) menu.Items.Add(Item("Đóng tất cả cửa sổ", () => Dock.CloseAll(item)));
-        menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Cài đặt…", () => SettingsRequested?.Invoke()));
-        Open(menu, (UIElement)sender);
-    }
-
-    private void OnBodyRightClick(object sender, MouseButtonEventArgs e)
-    {
-        var menu = new ContextMenu();
-        menu.Items.Add(Item("Cài đặt…", () => SettingsRequested?.Invoke()));
-        menu.Items.Add(Item(_config.PetsHidden ? "Hiện thú nuôi" : "Ẩn thú nuôi", () => { _config.PetsHidden = !_config.PetsHidden; _save(); _pets.Sync(); }));
-        menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Thoát Cococream Dock", () => ExitRequested?.Invoke()));
-        Open(menu, (UIElement)sender);
-    }
-
-    private void OnRecycleBin(object sender, RoutedEventArgs e) => AppActions.OpenRecycleBin();
-
-    private void OnDrop(object sender, DragEventArgs e)
-    {
-        if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
-        foreach (var f in files) Dock.PinPath(f);
-        Dock.Refresh(_hwnd);
-    }
-
-    private void Open(ContextMenu menu, UIElement target)
-    {
-        Activate();   // menu chỉ tự đóng khi bấm ra ngoài nếu cửa sổ đang được kích hoạt
-        menu.PlacementTarget = target;
-        menu.IsOpen = true;
-    }
-
-    private MenuItem Item(string header, Action action)
-    {
-        var m = new MenuItem { Header = header };
-        m.Click += (_, _) => { action(); Dock.Refresh(_hwnd); };
-        return m;
     }
 }

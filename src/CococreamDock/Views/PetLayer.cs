@@ -26,6 +26,13 @@ public sealed class PetLayer : Canvas
         _save = save;
         ClipToBounds = false;
         _timer.Tick += (_, _) => Step(0.04);
+        // Lần dựng đầu chạy trước khi dock có bề rộng: rải thú ra khi biết bề rộng thật.
+        SizeChanged += (_, e) =>
+        {
+            if (e.PreviousSize.Width >= 1) return;
+            foreach (var s in _pets) s.X = _rng.NextDouble() * Math.Max(1, e.NewSize.Width - Size);
+            Step(0);
+        };
     }
 
     public double Horizon { get; set; } = 64;
@@ -35,12 +42,15 @@ public sealed class PetLayer : Canvas
     /// <summary>Dựng lại theo danh sách thú trong cấu hình.</summary>
     public void Sync()
     {
+        // Giữ chỗ đứng cũ để đổi cài đặt không làm thú nhảy lung tung.
+        var old = _pets.ToDictionary(s => s.State.Id, s => (s.X, s.Dir));
         Children.Clear();
         _pets.Clear();
         if (_config.PetsHidden) return;
         foreach (var p in _config.Pets)
         {
-            var s = new PetSprite(p, PetKinds.Find(p.Kind), Size) { X = _rng.NextDouble() * Math.Max(1, ActualWidth - Size), Dir = _rng.Next(2) == 0 ? -1 : 1 };
+            var (x, dir) = old.TryGetValue(p.Id, out var o) ? o : (_rng.NextDouble() * Math.Max(1, ActualWidth - Size), _rng.Next(2) == 0 ? -1 : 1);
+            var s = new PetSprite(p, PetKinds.Find(p.Kind), Size) { X = x, Dir = dir };
             s.Root.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenCare(s); };
             Children.Add(s.Root);
             _pets.Add(s);

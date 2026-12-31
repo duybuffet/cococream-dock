@@ -29,9 +29,9 @@ public sealed class DockViewModel(DockConfig config, Action save)
     }
 
     /// <summary>Đồng bộ danh sách với các cửa sổ đang mở. Gọi mỗi giây.</summary>
-    public void Refresh(IntPtr self)
+    public void Refresh()
     {
-        var running = WindowTracker.Snapshot(self).GroupBy(w => w.ExePath.ToLowerInvariant())
+        var running = WindowTracker.Snapshot().GroupBy(w => w.ExePath.ToLowerInvariant())
             .ToDictionary(g => g.Key, g => (Path: g.First().ExePath, Windows: g.Select(w => w.Handle).ToList()));
 
         var wanted = new List<(string Key, string Launch, bool Pinned)>();

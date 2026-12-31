@@ -15,6 +15,8 @@ public sealed class MediaViewModel : ObservableObject
     private string _title = "", _artist = "";
     private bool _playing, _hasMedia;
     private ImageSource? _art;
+    private int _version;
+    private readonly Lock _gate = new();
 
     public string Title { get => _title; private set => Set(ref _title, value); }
     public string Artist { get => _artist; private set => Set(ref _artist, value); }
@@ -22,8 +24,14 @@ public sealed class MediaViewModel : ObservableObject
     public bool HasMedia { get => _hasMedia; private set => Set(ref _hasMedia, value); }
     public ImageSource? Art { get => _art; private set => Set(ref _art, value); }
 
-    public RelayCommand PlayPause => new(_ => Run(s => s.TryTogglePlayPauseAsync()));
-    public RelayCommand Next => new(_ => Run(s => s.TrySkipNextAsync()));
+    public MediaViewModel()
+    {
+        PlayPause = new RelayCommand(_ => Run(s => s.TryTogglePlayPauseAsync()));
+        Next = new RelayCommand(_ => Run(s => s.TrySkipNextAsync()));
+    }
+
+    public RelayCommand PlayPause { get; }
+    public RelayCommand Next { get; }
 
     public async Task StartAsync()
     {
@@ -36,7 +44,14 @@ public sealed class MediaViewModel : ObservableObject
         catch (Exception e) { Log.Error("Không đọc được trình phát nhạc", e); }
     }
 
+    /// <summary>Gọi từ luồng nền của WinRT, có thể chồng nhau khi đổi trình phát.</summary>
     private void Attach()
+    {
+        lock (_gate) AttachLocked();
+        _ = RefreshAsync();
+    }
+
+    private void AttachLocked()
     {
         if (_session != null)
         {
@@ -49,17 +64,18 @@ public sealed class MediaViewModel : ObservableObject
             _session.MediaPropertiesChanged += OnChanged;
             _session.PlaybackInfoChanged += OnChanged;
         }
-        _ = RefreshAsync();
     }
 
     private void OnChanged(Session s, object e) => _ = RefreshAsync();
 
     private async Task RefreshAsync()
     {
+        // Sự kiện tới dồn dập: chỉ kết quả của lần đọc mới nhất được ghi lên giao diện.
+        int version = Interlocked.Increment(ref _version);
         var s = _session;
         try
         {
-            if (s == null) { await OnUi(() => { HasMedia = false; IsPlaying = false; Art = null; }); return; }
+            if (s == null) { await OnUi(() => { if (version == _version) { HasMedia = false; IsPlaying = false; Art = null; } }); return; }
             var props = await s.TryGetMediaPropertiesAsync();
             bool playing = s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             byte[]? thumb = null;
@@ -72,6 +88,7 @@ public sealed class MediaViewModel : ObservableObject
             }
             await OnUi(() =>
             {
+                if (version != _version) return;
                 Title = string.IsNullOrWhiteSpace(props.Title) ? "Đang phát" : props.Title;
                 Artist = props.Artist ?? "";
                 IsPlaying = playing;

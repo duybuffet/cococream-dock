@@ -22,10 +22,11 @@ internal static class TaskbarHider
         foreach (var h in Trays()) ShowWindow(h, SW_HIDE);
     }
 
+    /// <summary>Chỉ làm gì khi chính app đã ẩn taskbar, để không đụng tới thiết lập riêng của người dùng.</summary>
     public static void Restore(DockConfig config, Action save)
     {
-        foreach (var h in Trays()) ShowWindow(h, SW_SHOWNA);
         if (!config.TaskbarHiddenByUs) return;
+        foreach (var h in Trays()) ShowWindow(h, SW_SHOWNA);
         SetAutoHide(config.TaskbarWasAutoHide);
         config.TaskbarHiddenByUs = false;
         save();

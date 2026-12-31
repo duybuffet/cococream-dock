@@ -53,6 +53,7 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder sb, int max);
     [DllImport("user32.dll")] public static extern int GetWindowTextLength(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr hWnd, StringBuilder sb, int max);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
     [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int index);
@@ -83,6 +84,12 @@ internal static class Native
         var sb = new StringBuilder(len + 1);
         GetWindowText(h, sb, sb.Capacity);
         return sb.ToString();
+    }
+
+    public static string ClassName(IntPtr h)
+    {
+        var sb = new StringBuilder(256);
+        return GetClassName(h, sb, sb.Capacity) > 0 ? sb.ToString() : "";
     }
 
     public static string? ProcessPath(uint pid)

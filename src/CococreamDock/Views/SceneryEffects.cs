@@ -11,6 +11,7 @@ internal static class SceneryEffects
     private static readonly Brush ShimmerBrush = Freeze(new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)));
     private static readonly Brush PetalBrush = Freeze(new SolidColorBrush(Color.FromRgb(255, 183, 197)));
     private static readonly Brush FireflyBrush = Freeze(new SolidColorBrush(Color.FromRgb(255, 236, 140)));
+    private static readonly Brush GlowBrush = Freeze(new RadialGradientBrush(Color.FromRgb(255, 190, 90), Color.FromArgb(0, 255, 190, 90)));
 
     /// <summary>Số giả ngẫu nhiên 0..1 ổn định theo (i, salt).</summary>
     public static double Hash(int i, int salt)
@@ -87,9 +88,9 @@ internal static class SceneryEffects
 
     public static void Glow(DrawingContext dc, Point c, double r, double alpha)
     {
-        var g = new RadialGradientBrush(Color.FromArgb((byte)(Math.Clamp(alpha, 0, 1) * 255), 255, 190, 90), Color.FromArgb(0, 255, 190, 90));
-        g.Freeze();
-        dc.DrawEllipse(g, null, c, r, r);
+        dc.PushOpacity(Math.Clamp(alpha, 0, 1));
+        dc.DrawEllipse(GlowBrush, null, c, r, r);
+        dc.Pop();
     }
 
     private static Brush Freeze(Brush b) { b.Freeze(); return b; }

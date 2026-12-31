@@ -62,6 +62,33 @@ public class CatalogAndConfigTests
     }
 
     [Fact]
+    public void ParsersReturnNothingOnWrongTypesInsteadOfThrowing()
+    {
+        Assert.Null(WeatherClient.ParseForecast(JsonDocument.Parse("""{"current":{"temperature_2m":"nóng"}}""").RootElement));
+        Assert.Empty(WeatherClient.ParseCities(JsonDocument.Parse("""{"results":[{"name":1,"latitude":"x","longitude":2}]}""").RootElement));
+        Assert.Empty(WeatherClient.ParseCities(JsonDocument.Parse("[]").RootElement));
+    }
+
+    [Fact]
+    public void HandEditedConfigWithNullsIsNormalized()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "cococream-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new ConfigStore(dir);
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(store.FilePath, """{"Pinned":null,"Pets":null,"City":null,"IconSize":500,"TaskbarHiddenByUs":true}""");
+            var c = store.Load();
+            Assert.Empty(c.Pinned);
+            Assert.Empty(c.Pets);
+            Assert.Equal("Hà Nội", c.City.Name);
+            Assert.Equal(64, c.IconSize);
+            Assert.True(c.TaskbarHiddenByUs);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public void ConfigRoundTripsAndRecoversFromBrokenFile()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cococream-test-" + Guid.NewGuid().ToString("N"));

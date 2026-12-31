@@ -8,7 +8,8 @@ namespace CococreamDock.Views;
 
 /// <summary>
 /// Vẽ toàn bộ nền dock: quầng trời, phong cảnh, thân dock và hiệu ứng.
-/// Icon và tiện ích nằm đè lên trên bằng XAML. Chuyển động giới hạn 30 khung hình/giây.
+/// Icon và tiện ích nằm đè lên trên bằng XAML. Chuyển động giới hạn 25 khung hình/giây
+/// (cửa sổ trong suốt được ghép bằng CPU nên vẽ lại càng thưa càng nhẹ máy).
 /// </summary>
 public sealed class SceneryView : FrameworkElement
 {
@@ -48,7 +49,7 @@ public sealed class SceneryView : FrameworkElement
     private void OnFrame(object? sender, EventArgs e)
     {
         var now = _clock.Elapsed;
-        if (now - _lastFrame < TimeSpan.FromMilliseconds(33) || !IsVisible) return;
+        if (now - _lastFrame < TimeSpan.FromMilliseconds(40) || !IsVisible) return;
         _lastFrame = now;
         InvalidateVisual();
     }

@@ -33,9 +33,22 @@ public sealed class WeatherClient(HttpClient http)
         return ParseCities(doc.RootElement);
     }
 
+    /// <summary>Trả về null nếu thiếu trường hoặc sai kiểu, không ném lỗi.</summary>
     public static WeatherNow? ParseForecast(JsonElement root)
     {
-        if (!root.TryGetProperty("current", out var cur) || !cur.TryGetProperty("temperature_2m", out var temp)) return null;
+        try { return ReadForecast(root); }
+        catch (Exception e) when (e is InvalidOperationException or FormatException) { return null; }
+    }
+
+    public static IReadOnlyList<City> ParseCities(JsonElement root)
+    {
+        try { return ReadCities(root); }
+        catch (Exception e) when (e is InvalidOperationException or FormatException) { return []; }
+    }
+
+    private static WeatherNow? ReadForecast(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("current", out var cur) || !cur.TryGetProperty("temperature_2m", out var temp)) return null;
         int code = cur.TryGetProperty("weather_code", out var c) ? c.GetInt32() : 0;
         bool day = !cur.TryGetProperty("is_day", out var d) || d.GetInt32() == 1;
         double min = temp.GetDouble(), max = min;
@@ -47,9 +60,9 @@ public sealed class WeatherClient(HttpClient http)
         return new WeatherNow(temp.GetDouble(), code, day, min, max);
     }
 
-    public static IReadOnlyList<City> ParseCities(JsonElement root)
+    private static IReadOnlyList<City> ReadCities(JsonElement root)
     {
-        if (!root.TryGetProperty("results", out var results)) return [];
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array) return [];
         var list = new List<City>();
         foreach (var r in results.EnumerateArray())
         {
