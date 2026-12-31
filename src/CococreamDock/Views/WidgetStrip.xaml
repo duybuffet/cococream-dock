@@ -1,0 +1,76 @@
+<UserControl x:Class="CococreamDock.Views.WidgetStrip"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             VerticalAlignment="Center">
+    <StackPanel Orientation="Horizontal">
+        <!-- Nhạc đang phát -->
+        <Border Style="{StaticResource Widget}" Visibility="{Binding ShowMedia, Converter={StaticResource BoolVis}}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DataContext="{Binding Media}">
+                <Border Width="34" Height="34" CornerRadius="7" Background="#33FFFFFF" ClipToBounds="True">
+                    <Grid>
+                        <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource Glyphs}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.7" />
+                        <Image Source="{Binding Art}" Stretch="UniformToFill" />
+                    </Grid>
+                </Border>
+                <StackPanel Margin="9,0,6,0" VerticalAlignment="Center" Width="120">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Artist}" FontSize="11" Opacity="0.75" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Style="{StaticResource Bare}" Command="{Binding PlayPause}" Padding="5" ToolTip="Phát / dừng">
+                    <TextBlock FontFamily="{StaticResource Glyphs}" FontSize="15">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="&#xE768;" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPlaying}" Value="True"><Setter Property="Text" Value="&#xE769;" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Button>
+                <Button Style="{StaticResource Bare}" Command="{Binding Next}" Padding="5" ToolTip="Bài tiếp">
+                    <TextBlock Text="&#xE893;" FontFamily="{StaticResource Glyphs}" FontSize="15" />
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- Đồng hồ và âm lịch -->
+        <Border Style="{StaticResource Widget}" Visibility="{Binding ShowClock, Converter={StaticResource BoolVis}}">
+            <StackPanel VerticalAlignment="Center" MinWidth="84">
+                <TextBlock Text="{Binding Time}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock FontSize="11" Opacity="0.85" HorizontalAlignment="Center">
+                    <Run Text="{Binding Date, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Lunar, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
+        </Border>
+
+        <!-- Thời tiết -->
+        <Border Style="{StaticResource Widget}" Visibility="{Binding ShowWeather, Converter={StaticResource BoolVis}}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Image Source="{Binding WeatherIcon}" Width="30" Height="30" Margin="0,0,8,0" />
+                <StackPanel VerticalAlignment="Center" MinWidth="50">
+                    <TextBlock Text="{Binding Temperature, TargetNullValue=--, FallbackValue=--}" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding WeatherText}" FontSize="11" Opacity="0.85" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- CPU, RAM -->
+        <Border Style="{StaticResource Widget}" Visibility="{Binding ShowStats, Converter={StaticResource BoolVis}}">
+            <Grid VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="28" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                <TextBlock Text="CPU" FontSize="11" Margin="0,0,8,2" />
+                <ProgressBar Grid.Column="1" Style="{StaticResource Meter}" Value="{Binding Cpu, Mode=OneWay}" Foreground="#FFF2A541" />
+                <TextBlock Grid.Column="2" Text="{Binding Cpu}" FontSize="11" HorizontalAlignment="Right" />
+                <TextBlock Grid.Row="1" Text="RAM" FontSize="11" Margin="0,2,8,0" />
+                <ProgressBar Grid.Row="1" Grid.Column="1" Style="{StaticResource Meter}" Value="{Binding Ram, Mode=OneWay}" Foreground="#FFF26B5B" />
+                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Ram}" FontSize="11" HorizontalAlignment="Right" />
+            </Grid>
+        </Border>
+
+        <Rectangle Style="{StaticResource Separator}" />
+    </StackPanel>
+</UserControl>

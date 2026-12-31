@@ -1,0 +1,8 @@
+bin/
+obj/
+out/
+.vs/
+*.user
+*.zip
+SHA256SUMS.txt
+.DS_Store

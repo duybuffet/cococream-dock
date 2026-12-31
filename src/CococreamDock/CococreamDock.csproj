@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <!-- Chỉ dùng NotifyIcon (biểu tượng khay hệ thống) của WinForms. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Cho phép dựng trên macOS/Linux để kiểm tra biên dịch; chạy thì cần Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>CococreamDock</AssemblyName>
+    <RootNamespace>CococreamDock</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <Product>Cococream Dock</Product>
+    <!-- WPF đọc DPI từ manifest; cảnh báo này chỉ dành cho WinForms. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\assets\fluent\*.png" Link="Assets\fluent\%(Filename)%(Extension)" />
+    <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CococreamDock.Core\CococreamDock.Core.csproj" />
+  </ItemGroup>
+
+</Project>
